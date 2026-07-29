@@ -1,0 +1,38 @@
+import os
+from config import MAX_CHARS
+
+schema_get_file_content = {
+	"type": "function",
+	"function": {
+		"name": "get_file_content",
+		"description": "Reads the content of a file within the specified working directory, ensuring it does not exceed a maximum character limit. Use when the the user requests to read a file, or to view its contents.",
+		"parameters": {
+			"type": "object",
+			"properties": {
+				"file_path": {
+					"type": "string",
+					"description": "The relative path to the file from the working directory."
+				}
+			}
+		}
+	},
+}
+
+def get_file_content(working_directory: str, file_path: str) -> str:
+	try:
+		working_dir_abs = os.path.abspath(working_directory)
+		target_path = os.path.normpath(os.path.join(working_dir_abs, file_path))
+		valid_target_path = os.path.commonpath([working_dir_abs, target_path]) == working_dir_abs
+		if not valid_target_path:
+			return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+		if not os.path.isfile(target_path):
+			return f'Error: File not found or is not a regular file: "{file_path}"'
+
+		with open(target_path, encoding='utf-8') as f:
+			content = f.read(MAX_CHARS)
+			if f.read(1):
+				content += f'[...File "{file_path}" truncated as {MAX_CHARS} characters]'
+			return content
+
+	except Exception as e:
+		return f"Error: {str(e)}"
